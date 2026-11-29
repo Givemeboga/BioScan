@@ -12,15 +12,24 @@ NS="${K8S_NAMESPACE:-bioscan}"
 FAILED=0
 
 # check NOM URL CODE_ATTENDU [arguments curl supplémentaires...]
+# Réessaie (5 fois max) uniquement si le pod éphémère ne renvoie rien ou 000
+# (sortie perdue sur machine lente). Un vrai code HTTP (401, 404, 500...) est
+# pris en compte immédiatement.
 check() {
   local name="$1" url="$2" expected="$3"
   shift 3
-  local pod="smoke-${name}-${RANDOM}"
-  local code
-  code=$(kubectl -n "$NS" run "$pod" --rm -i --quiet --restart=Never \
-    --pod-running-timeout=90s --image=curlimages/curl -- \
-    curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@" "$url" 2>/dev/null || echo "000")
-  code="$(echo "$code" | tr -dc '0-9' | tail -c 3)"
+  local code="" attempt pod
+  for attempt in 1 2 3 4 5; do
+    pod="smoke-${name}-${RANDOM}"
+    code=$(kubectl -n "$NS" run "$pod" --rm -i --quiet --restart=Never \
+      --pod-running-timeout=90s --image=curlimages/curl -- \
+      curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@" "$url" 2>/dev/null || echo "000")
+    code="$(echo "$code" | tr -dc '0-9' | tail -c 3)"
+    if [ -n "$code" ] && [ "$code" != "000" ]; then
+      break
+    fi
+    sleep 2
+  done
   if [ "$code" = "$expected" ]; then
     echo "OK    [$name] $url -> $code"
   else
