@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from datetime import datetime
+from prometheus_fastapi_instrumentator import Instrumentator
 import os, sys, logging
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +51,9 @@ app.add_middleware(
     expose_headers=["*"],
     max_age=600,
 )
+
+# ── Prometheus metrics ────────────────────────────────────────
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 # ── Static files ──────────────────────────────────────────────
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")

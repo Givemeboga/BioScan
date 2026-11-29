@@ -31,3 +31,4 @@ pyclamd
 cryptography
 aiofiles
 scikit-learn
+prometheus-fastapi-instrumentator

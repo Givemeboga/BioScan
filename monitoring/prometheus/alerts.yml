@@ -1,0 +1,29 @@
+groups:
+  - name: bioscan-monitoring-alerts
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target is down"
+          description: "Prometheus cannot scrape its own target."
+
+      - alert: BioScanBackendDown
+        expr: up{job="bioscan-backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "BioScan backend is down"
+          description: "Prometheus cannot reach the BioScan backend on {{ $labels.instance }}."
+
+      - alert: BioScanHighErrorRate
+        expr: sum(rate(http_requests_total{job="bioscan-backend",status=~"5xx"}[1m])) > 0.1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "BioScan returns HTTP 5xx errors"
+          description: "The BioScan backend is returning server errors."
