@@ -1,16 +1,67 @@
 #!/usr/bin/env bash
+# =============================================================================
+# scripts/security-scan.sh : scans DevSecOps (propriétaire : M4)
+# Usage : ./scripts/security-scan.sh deps | images
+#
+# Seuils bloquants (à justifier dans le rapport) :
+#   pip-audit            toute vulnérabilité connue (pas de classement par sévérité)
+#   npm audit            niveau HIGH et au-dessus (dépendances de production uniquement)
+#   OWASP Dep-Check      CVSS >= 7
+#   Trivy                HIGH et CRITICAL corrigeables (--ignore-unfixed)
+# Exceptions : fichier .trivyignore, chaque ligne précédée d'un commentaire
+# (motif, date, approbateur) et validée en pull request par un autre membre.
+# =============================================================================
 set -euo pipefail
 
-mode="${1:-}"
-printf '%s\n' "TEMPORAIRE : à remplacer par le script de M4" >&2
+MODE="${1:-}"
+mkdir -p reports
 
-case "$mode" in
-  deps|images)
-    printf 'Le mode "%s" n’est pas implémenté; aucun rapport n’a été généré.\n' "$mode" >&2
-    exit 2
+# Monte le dépôt dans un conteneur Docker lancé depuis Jenkins.
+# Si Jenkins est lui-même un conteneur, on réutilise ses volumes (même chemin).
+docker_mount_args() {
+  if [ -f /.dockerenv ]; then
+    echo "--volumes-from $(hostname) -w $PWD"
+  else
+    echo "-v $PWD:$PWD -w $PWD"
+  fi
+}
+
+case "$MODE" in
+  deps)
+    echo ">> pip-audit (backend)"
+    (cd backend && . .venv/bin/activate && pip install --quiet pip-audit \
+      && pip-audit -r requirements.txt -f json -o ../reports/pip-audit.json)
+
+    echo ">> npm audit (frontend, production, niveau HIGH)"
+    (cd frontend && npm audit --omit=dev --audit-level=high | tee ../reports/npm-audit.txt)
+
+    echo ">> OWASP Dependency-Check (backend, CVSS >= 7)"
+    # La première exécution télécharge la base NVD : très long sans clé d'API.
+    KEYARG=""
+    if [ -n "${NVD_API_KEY:-}" ]; then KEYARG="--nvdApiKey $NVD_API_KEY"; fi
+    docker run --rm -u root $(docker_mount_args) \
+      -v odc-data:/usr/share/dependency-check/data \
+      owasp/dependency-check:latest \
+      --scan "$PWD/backend" --exclude "**/.venv/**" --enableExperimental \
+      --failOnCVSS 7 --format HTML --out "$PWD/reports" $KEYARG \
+      || { chmod -R a+rwX reports || true; echo "Dependency-Check : vulnérabilité >= 7 ou erreur"; exit 1; }
+    chmod -R a+rwX reports || true
     ;;
+
+  images)
+    touch .trivyignore
+    for IMG in "${BACKEND_IMG:?BACKEND_IMG manquant}" "${FRONTEND_IMG:?FRONTEND_IMG manquant}"; do
+      NAME="$(basename "${IMG%:*}")"
+      echo ">> Trivy : $IMG"
+      trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+        --ignorefile .trivyignore -o "reports/trivy-${NAME}.txt" "$IMG" \
+        || { cat "reports/trivy-${NAME}.txt" || true; echo "Trivy : HIGH/CRITICAL trouvées dans $IMG"; exit 1; }
+      echo "Trivy OK pour $IMG"
+    done
+    ;;
+
   *)
-    printf 'Usage: %s {deps|images}\n' "${0##*/}" >&2
+    echo "Usage : $0 deps|images" >&2
     exit 2
     ;;
 esac
