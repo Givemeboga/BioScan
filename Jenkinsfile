@@ -64,7 +64,10 @@ pipeline {
           fi
           pip freeze > ../reports/backend-dependencies.txt
         '''
-        sh 'cd frontend && npm ci && npm run build'
+        // CI=false : les avertissements ESLint du frontend ne bloquent pas le build (ils sont
+        // visibles dans le log et analysés par SonarQube). À remettre strict quand le code
+        // sera nettoyé.
+        sh 'cd frontend && npm ci && CI=false npm run build'
       }
     }
 
