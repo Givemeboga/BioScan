@@ -31,3 +31,4 @@ pyclamd
 cryptography
 aiofiles
 scikit-learn
+bcrypt==4.0.1

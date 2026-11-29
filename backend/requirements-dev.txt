@@ -1,0 +1,4 @@
+# Dépendances de test (installées par le stage Build du Jenkinsfile)
+pytest
+pytest-cov
+httpx
