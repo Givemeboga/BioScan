@@ -8,7 +8,7 @@ import {
 import './PatientLayout.css';
 import logoFonce from '../../assets/foncé.png';
 
-const API_BASE       = 'http://127.0.0.1:8000';
+const API_BASE = 'http://127.0.0.1:8000';
 const FALLBACK_PHOTO = 'https://api.dicebear.com/7.x/avataaars/svg?seed=fallback';
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -37,11 +37,11 @@ const getHeaders = () => ({
 });
 
 export default function PatientLayout() {
-  const [showUserMenu,   setShowUserMenu]   = useState(false);
-  const [userName,       setUserName]       = useState('');
-  const [userPhoto,      setUserPhoto]      = useState(FALLBACK_PHOTO);
-  const [nbNotifUnread,  setNbNotifUnread]  = useState(0);
-  const [searchQuery,    setSearchQuery]    = useState('');
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [userName, setUserName] = useState('');
+  const [userPhoto, setUserPhoto] = useState(FALLBACK_PHOTO);
+  const [nbNotifUnread, setNbNotifUnread] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -54,6 +54,7 @@ export default function PatientLayout() {
         setShowUserMenu(false);
       }
     };
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -68,9 +69,10 @@ export default function PatientLayout() {
         const res = await fetch(`${API_BASE}/api/patient/profil/me`, {
           headers: getHeaders(),
         });
-        if (!res.ok) return;
-        const data = await res.json();
 
+        if (!res.ok) return;
+
+        const data = await res.json();
         setUserName(data.nom_utilisateur || 'Patient');
         setUserPhoto(buildPhotoUrl(data.photo_url));
       } catch (err) {
@@ -79,13 +81,14 @@ export default function PatientLayout() {
     };
 
     fetchUserInfo();
-  }, [location.pathname]); // Re-fetch à chaque changement de page pour avoir la photo à jour
+  }, [location.pathname]);
 
   // ── Charge le nombre de notifications non lues ─────────────
   useEffect(() => {
     const fetchUnreadCount = async () => {
-      const token  = getToken();
+      const token = getToken();
       const userId = getUserId();
+
       if (!token || !userId) return;
 
       try {
@@ -93,7 +96,9 @@ export default function PatientLayout() {
           `${API_BASE}/api/notifications/patient/${userId}?statut=UNREAD&limit=100`,
           { headers: getHeaders() }
         );
+
         if (!res.ok) return;
+
         const data = await res.json();
         setNbNotifUnread(Array.isArray(data) ? data.length : 0);
       } catch (err) {
@@ -102,7 +107,7 @@ export default function PatientLayout() {
     };
 
     fetchUnreadCount();
-  }, [location.pathname]); // Met à jour le badge à chaque navigation
+  }, [location.pathname]);
 
   // ── Déconnexion ────────────────────────────────────────────
   const handleLogout = () => {
@@ -114,7 +119,6 @@ export default function PatientLayout() {
   // ── Recherche ──────────────────────────────────────────────
   const handleSearch = (e) => {
     if (e.key === 'Enter' && searchQuery.trim()) {
-      // Adaptez cette route selon votre app
       navigate(`/patient/mes-bilans?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
@@ -132,33 +136,43 @@ export default function PatientLayout() {
           </div>
 
           <nav className="patient-nav-menu">
-            <Link to="/patient/dashboard"
-              className={`patient-nav-item ${isActive('/patient/dashboard') ? 'active' : ''}`}>
+            <Link
+              to="/patient/dashboard"
+              className={`patient-nav-item ${isActive('/patient/dashboard') ? 'active' : ''}`}
+            >
               <Activity size={20} />
               <span>Dashboard</span>
             </Link>
 
-            <Link to="/patient/mes-bilans"
-              className={`patient-nav-item ${isActive('/patient/mes-bilans') ? 'active' : ''}`}>
+            <Link
+              to="/patient/mes-bilans"
+              className={`patient-nav-item ${isActive('/patient/mes-bilans') ? 'active' : ''}`}
+            >
               <FileText size={20} />
               <span>Mes bilans</span>
             </Link>
 
-            <Link to="/patient/rapport"
-              className={`patient-nav-item ${isActive('/patient/rapport') ? 'active' : ''}`}>
+            <Link
+              to="/patient/rapport"
+              className={`patient-nav-item ${isActive('/patient/rapport') ? 'active' : ''}`}
+            >
               <TrendingUp size={20} />
               <span>Mes rapports</span>
             </Link>
 
-            <Link to="/patient/messages"
-              className={`patient-nav-item ${isActive('/patient/messages') ? 'active' : ''}`}>
+            <Link
+              to="/patient/messages"
+              className={`patient-nav-item ${isActive('/patient/messages') ? 'active' : ''}`}
+            >
               <MessageCircle size={20} />
               <span>Messages</span>
             </Link>
           </nav>
 
-          <Link to="/patient/parametres"
-            className={`patient-nav-item patient-nav-item-bottom ${isActive('/patient/parametres') ? 'active' : ''}`}>
+          <Link
+            to="/patient/parametres"
+            className={`patient-nav-item patient-nav-item-bottom ${isActive('/patient/parametres') ? 'active' : ''}`}
+          >
             <Settings size={20} />
             <span>Paramètres</span>
           </Link>
@@ -203,16 +217,15 @@ export default function PatientLayout() {
                 >
                   <img
                     src={userPhoto}
-                    alt="Photo de profil"
+                    alt={userName ? `Profil de ${userName}` : 'Profil utilisateur'}
                     className="patient-user-avatar"
                     onError={(e) => { e.target.src = FALLBACK_PHOTO; }}
                   />
+
                   <span className="patient-user-name">
-                    {userName
-                      ? userName.split(' ')[0]   // Affiche seulement le prénom
-                      : '…'
-                    }
+                    {userName ? userName.split(' ')[0] : '…'}
                   </span>
+
                   <ChevronRight
                     size={16}
                     color="#9ca3af"
@@ -222,16 +235,20 @@ export default function PatientLayout() {
 
                 {showUserMenu && (
                   <div className="patient-user-dropdown">
-                    {/* Entête du dropdown avec photo + nom complet */}
+
+                    {/* Entête du dropdown */}
                     <div className="patient-dropdown-header">
                       <img
                         src={userPhoto}
-                        alt="avatar"
+                        alt={userName ? `Profil de ${userName}` : 'Profil utilisateur'}
                         className="patient-dropdown-avatar"
                         onError={(e) => { e.target.src = FALLBACK_PHOTO; }}
                       />
+
                       <div className="patient-dropdown-user-info">
-                        <span className="patient-dropdown-name">{userName || 'Patient'}</span>
+                        <span className="patient-dropdown-name">
+                          {userName || 'Patient'}
+                        </span>
                       </div>
                     </div>
 

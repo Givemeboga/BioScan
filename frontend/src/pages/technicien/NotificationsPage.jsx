@@ -1,3 +1,5 @@
+// src/pages/technicien/NotificationsPage.jsx
+
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Box,
@@ -37,6 +39,7 @@ const NotificationsPage = () => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
@@ -57,14 +60,16 @@ const NotificationsPage = () => {
   }), []);
 
   // Fetch notifications
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     setLoading(true);
+
     try {
       const data = await getNotifications();
       const mapped = (data || []).map(mapNotificationData);
       setNotifications(mapped);
     } catch (err) {
       console.error("Erreur notifications:", err);
+
       setSnackbar({
         open: true,
         message: "Erreur de chargement",
@@ -73,13 +78,13 @@ const NotificationsPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [mapNotificationData]);
 
   useEffect(() => {
     fetchNotifications();
-  }, []);
+  }, [fetchNotifications]);
 
-  // 🔥 unreadCount corrigé
+  // Nombre de notifications non lues
   const unreadCount = notifications.filter(
     (n) => n.type === "info"
   ).length;
@@ -113,11 +118,13 @@ const NotificationsPage = () => {
   const handleMarkAsRead = async (id) => {
     try {
       await markAsRead(id);
+
       setNotifications((prev) =>
         prev.map((n) =>
           n.id === id ? { ...n, type: "success" } : n
         )
       );
+
       setSnackbar({
         open: true,
         message: "Notification marquée comme lue",
@@ -131,9 +138,11 @@ const NotificationsPage = () => {
   const handleDelete = async (id) => {
     try {
       await deleteNotification(id);
+
       setNotifications((prev) =>
         prev.filter((n) => n.id !== id)
       );
+
       setSnackbar({
         open: true,
         message: "Notification supprimée",
@@ -147,9 +156,11 @@ const NotificationsPage = () => {
   const handleMarkAllAsRead = async () => {
     try {
       await markAllAsRead();
+
       setNotifications((prev) =>
         prev.map((n) => ({ ...n, type: "success" }))
       );
+
       setSnackbar({
         open: true,
         message: "Toutes les notifications marquées comme lues",
@@ -162,6 +173,7 @@ const NotificationsPage = () => {
 
   const handleSendEmail = (notif) => {
     console.log("Envoyer email pour :", notif);
+
     setSnackbar({
       open: true,
       message: "Email envoyé !",
@@ -215,11 +227,13 @@ const NotificationsPage = () => {
             variant="outlined"
             color="primary"
           />
+
           <Chip
             label={`${unreadCount} non lues`}
             size="small"
             color="error"
           />
+
           <Fab
             color="primary"
             size="small"
@@ -298,9 +312,11 @@ const NotificationsPage = () => {
                       <Typography fontWeight={700}>
                         {notif.title}
                       </Typography>
+
                       <Typography color="text.secondary">
                         {notif.description}
                       </Typography>
+
                       <Typography variant="caption">
                         {notif.date}
                       </Typography>
@@ -312,9 +328,7 @@ const NotificationsPage = () => {
                     <Tooltip title="Envoyer par email">
                       <IconButton
                         color="primary"
-                        onClick={() =>
-                          handleSendEmail(notif)
-                        }
+                        onClick={() => handleSendEmail(notif)}
                       >
                         <Email />
                       </IconButton>
@@ -324,9 +338,7 @@ const NotificationsPage = () => {
                       <Tooltip title="Marquer comme lu">
                         <IconButton
                           color="success"
-                          onClick={() =>
-                            handleMarkAsRead(notif.id)
-                          }
+                          onClick={() => handleMarkAsRead(notif.id)}
                         >
                           <Visibility />
                         </IconButton>
@@ -336,9 +348,7 @@ const NotificationsPage = () => {
                     <Tooltip title="Supprimer">
                       <IconButton
                         color="error"
-                        onClick={() =>
-                          handleDelete(notif.id)
-                        }
+                        onClick={() => handleDelete(notif.id)}
                       >
                         <Delete />
                       </IconButton>
@@ -356,14 +366,10 @@ const NotificationsPage = () => {
                 component="div"
                 count={notifications.length}
                 page={page}
-                onPageChange={(e, newPage) =>
-                  setPage(newPage)
-                }
+                onPageChange={(e, newPage) => setPage(newPage)}
                 rowsPerPage={rowsPerPage}
                 onRowsPerPageChange={(e) => {
-                  setRowsPerPage(
-                    parseInt(e.target.value, 10)
-                  );
+                  setRowsPerPage(parseInt(e.target.value, 10));
                   setPage(0);
                 }}
                 rowsPerPageOptions={[5, 10, 25]}
@@ -378,13 +384,13 @@ const NotificationsPage = () => {
         open={snackbar.open}
         autoHideDuration={4000}
         onClose={() =>
-          setSnackbar({ ...snackbar, open: false })
+          setSnackbar((prev) => ({ ...prev, open: false }))
         }
       >
         <Alert
           severity={snackbar.severity}
           onClose={() =>
-            setSnackbar({ ...snackbar, open: false })
+            setSnackbar((prev) => ({ ...prev, open: false }))
           }
         >
           {snackbar.message}

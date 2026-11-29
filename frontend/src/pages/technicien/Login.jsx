@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
 import {
   Box, Paper, TextField, Typography, Button, Stack, IconButton,
-  InputAdornment, CircularProgress, Link, Fade, Alert, FormControlLabel,
+  InputAdornment, CircularProgress, Fade, Alert, FormControlLabel,
   Checkbox, Snackbar
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import logo from "../../assets/BioScan2.jpg";
 import { loginTechnicien } from "../../services/Technicien/authService";
 import { useNavigate } from "react-router-dom";
+
 export default function LoginBioScan() {
   const navigate = useNavigate();
 
@@ -36,16 +37,22 @@ export default function LoginBioScan() {
     shadow: "#0f9acf22"
   };
 
-  // Charger username sauvegardé
+  // Charger le username sauvegardé
   useEffect(() => {
     const savedData = localStorage.getItem("bioScanRemembered");
+
     if (savedData) {
       const { username, rememberMe } = JSON.parse(savedData);
-      setFormData(prev => ({ ...prev, username, rememberMe }));
+
+      setFormData(prev => ({
+        ...prev,
+        username,
+        rememberMe
+      }));
     }
   }, []);
 
-  // Si déjà connecté → redirection
+  // Redirection si déjà connecté
   useEffect(() => {
     const token = localStorage.getItem("token");
     const role = localStorage.getItem("role");
@@ -55,7 +62,7 @@ export default function LoginBioScan() {
     }
   }, [navigate]);
 
-  // Validation
+  // Validation du formulaire
   const validateForm = () => {
     const newErrors = {};
 
@@ -72,12 +79,23 @@ export default function LoginBioScan() {
     }
 
     setErrors(newErrors);
+
     return Object.keys(newErrors).length === 0;
   };
 
-  // Submit
+  // Afficher une notification
+  const showSnackbar = (message, severity) => {
+    setSnackbar({
+      open: true,
+      message,
+      severity
+    });
+  };
+
+  // Connexion
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!validateForm()) return;
 
     setLoading(true);
@@ -89,7 +107,7 @@ export default function LoginBioScan() {
         formData.password
       );
 
-      // Vérifier rôle
+      // Vérifier le rôle
       if (data.role !== "technicien") {
         throw new Error("Accès refusé : réservé aux techniciens");
       }
@@ -113,23 +131,19 @@ export default function LoginBioScan() {
 
     } catch (err) {
       const message = err.message || "Erreur de connexion";
+
       setErrors({ general: message });
       showSnackbar(message, "error");
+
     } finally {
       setLoading(false);
     }
   };
 
-  const showSnackbar = (message, severity) => {
-    setSnackbar({
-      open: true,
-      message,
-      severity
-    });
-  };
-
+  // Effacer les données mémorisées
   const handleClearRemembered = () => {
     localStorage.removeItem("bioScanRemembered");
+
     setFormData({
       username: "",
       password: "",
@@ -182,10 +196,10 @@ export default function LoginBioScan() {
 
         <style>
           {`
-          @keyframes ecgMove {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-          }
+            @keyframes ecgMove {
+              0% { transform: translateX(0); }
+              100% { transform: translateX(-50%); }
+            }
           `}
         </style>
       </Box>
