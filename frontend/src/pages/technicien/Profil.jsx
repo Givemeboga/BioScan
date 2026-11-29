@@ -12,10 +12,9 @@ import {
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import {
-  getCurrentTechnicien, logout, isAuthenticated,
+  logout, isAuthenticated,
   getProfilTechnicien, updateProfilTechnicien, getStatsTechnicien
 } from "../../services/Technicien/authService";
-
 const COLORS = {
   primary: "#0f9acf",
   primaryDark: "#163554",
