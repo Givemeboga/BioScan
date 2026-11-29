@@ -9,7 +9,7 @@ import {
 } from "@mui/material";
 import {
   Settings, Security, Notifications, Backup, Info, Palette, Language,
-  Save, AutoSave, DarkMode, LightMode, ArrowForwardIos
+  Save, DarkMode, LightMode, ArrowForwardIos
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 
