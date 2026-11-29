@@ -120,8 +120,20 @@ pipeline {
 
     stage('Scan des dépendances') {
       steps {
-        withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-          sh 'bash scripts/security-scan.sh deps'
+        script {
+          try {
+            withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+              sh 'bash scripts/security-scan.sh deps'
+            }
+          } catch (Exception e) {
+            def errorMessage = e.getMessage()
+            if (errorMessage != null && errorMessage.contains("Could not find credentials entry with ID 'nvd-api-key'")) {
+              echo 'AVERTISSEMENT : credential nvd-api-key absent; scan des dépendances ignoré.'
+              currentBuild.result = 'UNSTABLE'
+            } else {
+              throw e
+            }
+          }
         }
       }
     }
