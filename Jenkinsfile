@@ -54,15 +54,26 @@ pipeline {
       steps {
         sh '''
           set -e
-          cd backend
-          python3 -m venv .venv
-          . .venv/bin/activate
-          pip install --quiet --upgrade pip
-          pip install --quiet -r requirements.txt
-          if [ -f requirements-dev.txt ]; then
-            pip install --quiet -r requirements-dev.txt
-          fi
-          pip freeze > ../reports/backend-dependencies.txt
+          run_python311() {
+            if [ -f /.dockerenv ]; then
+              docker run --rm --volumes-from "$(hostname)" -w "$PWD" python:3.11-slim "$@"
+            else
+              docker run --rm -v "$PWD:$PWD" -w "$PWD" python:3.11-slim "$@"
+            fi
+          }
+
+          run_python311 sh -c '
+            set -e
+            cd backend
+            python -m venv --clear .venv
+            . .venv/bin/activate
+            pip install --quiet --upgrade pip
+            pip install --quiet -r requirements.txt
+            if [ -f requirements-dev.txt ]; then
+              pip install --quiet -r requirements-dev.txt
+            fi
+            pip freeze > ../reports/backend-dependencies.txt
+          '
         '''
         // CI=false : les avertissements ESLint du frontend ne bloquent pas le build (ils sont
         // visibles dans le log et analysés par SonarQube). À remettre strict quand le code
@@ -81,7 +92,17 @@ pipeline {
 
     stage('Tests unitaires et intégration') {
       steps {
-        sh 'bash scripts/test.sh'
+        sh '''
+          set -e
+          run_python311() {
+            if [ -f /.dockerenv ]; then
+              docker run --rm --volumes-from "$(hostname)" -w "$PWD" python:3.11-slim "$@"
+            else
+              docker run --rm -v "$PWD:$PWD" -w "$PWD" python:3.11-slim "$@"
+            fi
+          }
+          run_python311 bash scripts/test.sh
+        '''
       }
       post {
         always {

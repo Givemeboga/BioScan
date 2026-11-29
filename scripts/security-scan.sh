@@ -29,8 +29,13 @@ docker_mount_args() {
 case "$MODE" in
   deps)
     echo ">> pip-audit (backend)"
-    (cd backend && . .venv/bin/activate && pip install --quiet pip-audit \
-      && pip-audit -r requirements.txt -f json -o ../reports/pip-audit.json)
+    docker run --rm $(docker_mount_args) python:3.11-slim sh -c '
+      set -e
+      cd backend
+      . .venv/bin/activate
+      pip install --quiet pip-audit
+      pip-audit -r requirements.txt -f json -o ../reports/pip-audit.json
+    '
 
     echo ">> npm audit (frontend, production, niveau HIGH)"
     (cd frontend && npm audit --omit=dev --audit-level=high | tee ../reports/npm-audit.txt)

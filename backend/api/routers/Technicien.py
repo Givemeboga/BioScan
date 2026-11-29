@@ -10,7 +10,8 @@ from fastapi import File, UploadFile, Form
 from schemas.technicien import TechnicienCreate
 from passlib.context import CryptContext
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+import jwt
+from jwt.exceptions import InvalidTokenError
 from datetime import datetime
 from typing import Optional
 from schemas.technicien import TechnicienResponse, TechnicienUpdate  # Créez ces schemas
@@ -65,7 +66,7 @@ async def get_current_technicien(
 
         return technicien
 
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(status_code=401, detail="Token invalide")
 # =========================
 # LOGIN TECHNICIEN
