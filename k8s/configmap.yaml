@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bioscan-config
+  namespace: bioscan
+data:
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: bioscan_db
+  DB_USER: postgres

@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: ${DB_NAME:-bioscan_db}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-bioscan_db}"]
+      interval: 5s
+      retries: 10
+
+  bioscan-backend:
+    build: ./backend
+    image: bioscan-backend:latest
+    environment:
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-bioscan_db}
+      SECRET_KEY: ${SECRET_KEY:-changeme}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  bioscan-frontend:
+    build: ./frontend
+    image: bioscan-frontend:latest
+    depends_on:
+      - bioscan-backend
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:

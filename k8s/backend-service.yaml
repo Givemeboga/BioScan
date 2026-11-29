@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: bioscan-backend
+  namespace: bioscan
+spec:
+  type: ClusterIP
+  selector: {app: backend}
+  ports:
+    - port: 8000
+      targetPort: 8000

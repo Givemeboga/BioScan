@@ -1,0 +1,135 @@
+apiVersion: v1
+data:
+  00-schema.sql: |-
+    -- Schema applicatif + search_path par defaut (le backend utilise bioscan.*)
+    CREATE SCHEMA IF NOT EXISTS bioscan;
+    DO $$ BEGIN
+      EXECUTE format('ALTER DATABASE %I SET search_path TO bioscan, public', current_database());
+    END $$;
+  01-schema.sql: "-- Schema BioScan corrige (table role avant utilisateur)\r\n\\set
+    ON_ERROR_STOP off\r\nCREATE SCHEMA IF NOT EXISTS bioscan;\r\nSET search_path TO
+    bioscan, public;\r\n\r\n/* =========================\r\n   ENUMS\r\n=========================
+    */\r\n\r\nCREATE TYPE statut_user AS ENUM ('ACTIVE', 'INACTIVE');\r\n\r\nCREATE
+    TYPE statut_document AS ENUM (\r\n    'BROUILLON',\r\n    'EN_COURS',\r\n    'VALIDE',\r\n
+    \   'REJETE',\r\n    'ARCHIVE'\r\n);\r\n\r\nCREATE TYPE statut_notification AS
+    ENUM ('UNREAD', 'READ');\r\nCREATE TYPE statut_otp AS ENUM ('EXPIRE', 'UTILISE',
+    'ACTIF');\r\n\r\nCREATE TABLE role (\r\n    role_id BIGSERIAL PRIMARY KEY,\r\n
+    \   nom VARCHAR(50),\r\n    description TEXT\r\n);\r\n\r\n/* =========================\r\n
+    \  UTILISATEUR\r\n========================= */\r\n\r\nCREATE TABLE utilisateur
+    (\r\n    utilisateur_id BIGSERIAL PRIMARY KEY,\r\n    nom_utilisateur VARCHAR(100),\r\n
+    \   email VARCHAR(255),\r\n    mot_de_passe TEXT,\r\n    telephone VARCHAR(30),\r\n
+    \   adresse TEXT,\r\n    date_naissance DATE,\r\n    statut statut_user,\r\n    date_generation
+    TIMESTAMP,\r\n    date_mise_a_jour TIMESTAMP\r\n);\r\nALTER TABLE utilisateur\r\nADD
+    COLUMN role_id BIGINT;\r\n\r\nALTER TABLE utilisateur\r\nADD CONSTRAINT fk_user_role\r\nFOREIGN
+    KEY (role_id)\r\nREFERENCES role(role_id);\r\nINSERT INTO role (nom, description)
+    VALUES\r\n('Administrateur', 'Accès complet au système'),\r\n('Patient', 'Utilisateur
+    patient'),\r\n('Technicien biologiste', 'Responsable analyses biologiques'),\r\n('Medecin',
+    'Médecin consultant');\r\n\r\n\r\n\r\n/* =========================\r\n   SPECIALISATIONS
+    UTILISATEUR\r\n========================= */\r\n\r\nCREATE TABLE medecin_biologiste
+    (\r\n    medecin_id BIGSERIAL PRIMARY KEY,\r\n    utilisateur_id BIGINT UNIQUE
+    REFERENCES utilisateur(utilisateur_id)\r\n);\r\n\r\nCREATE TABLE administrateur
+    (\r\n    administrateur_id BIGSERIAL PRIMARY KEY,\r\n    utilisateur_id BIGINT
+    UNIQUE REFERENCES utilisateur(utilisateur_id)\r\n);\r\n\r\nCREATE TABLE technicien_biologiste
+    (\r\n    technicien_id BIGSERIAL PRIMARY KEY,\r\n    utilisateur_id BIGINT UNIQUE
+    REFERENCES utilisateur(utilisateur_id)\r\n);\r\n\r\nCREATE TABLE patient (\r\n
+    \   patient_id BIGSERIAL PRIMARY KEY,\r\n    utilisateur_id BIGINT UNIQUE REFERENCES
+    utilisateur(utilisateur_id)\r\n);\r\n\r\n-- Migration : table patient_preferences\r\n--
+    À exécuter une seule fois dans votre base PostgreSQL\r\n\r\nCREATE TABLE IF NOT
+    EXISTS bioscan.patient_preferences (\r\n    patient_id    INTEGER PRIMARY KEY
+    REFERENCES bioscan.patient(patient_id) ON DELETE CASCADE,\r\n    notifications
+    BOOLEAN NOT NULL DEFAULT true,\r\n    newsletter    BOOLEAN NOT NULL DEFAULT false,\r\n
+    \   updated_at    TIMESTAMP DEFAULT NOW()\r\n);\r\n\r\n-- Insérer des préférences
+    par défaut pour tous les patients existants\r\nINSERT INTO bioscan.patient_preferences
+    (patient_id, notifications, newsletter)\r\nSELECT patient_id, true, false\r\nFROM
+    bioscan.patient\r\nON CONFLICT (patient_id) DO NOTHING;\r\n/* =========================\r\n
+    \  BILAN BIOLOGIQUE\r\n========================= */\r\n\r\nCREATE TABLE bilan_biologique
+    (\r\n    bilan_id BIGSERIAL PRIMARY KEY,\r\n    statut statut_document,\r\n    type
+    VARCHAR(100),\r\n    nom_fichier TEXT,\r\n    date_generation TIMESTAMP,\r\n    patient_id
+    BIGINT REFERENCES patient(patient_id),\r\n    technicien_id BIGINT REFERENCES
+    technicien_biologiste(technicien_id)\r\n);\r\nALTER TABLE bilan_biologique\r\nADD
+    COLUMN medecin_id BIGINT;\r\nALTER TABLE bilan_biologique\r\nADD CONSTRAINT fk_bilan_medecin\r\nFOREIGN
+    KEY (medecin_id)\r\nREFERENCES medecin_biologiste(medecin_id)\r\nON DELETE SET
+    NULL;\r\n/* =========================\r\n   RAPPORT MEDICAL\r\n=========================
+    */\r\n\r\nCREATE TABLE rapport_medical (\r\n    rapport_medical_id BIGSERIAL PRIMARY
+    KEY,\r\n    statut statut_document,\r\n    date_generation TIMESTAMP,\r\n    date_validation
+    TIMESTAMP,\r\n    bilan_id BIGINT REFERENCES bilan_biologique(bilan_id),\r\n    patient_id
+    BIGINT REFERENCES patient(patient_id),\r\n    medecin_id BIGINT REFERENCES medecin_biologiste(medecin_id)\r\n);\r\n\r\n/*
+    =========================\r\n   RAPPORT ANOMALIE\r\n=========================
+    */\r\n\r\nCREATE TABLE rapport_anomalie (\r\n    rapport_anomalie_id BIGSERIAL
+    PRIMARY KEY,\r\n    version VARCHAR(50),\r\n    statut statut_document,\r\n    type_anomalie
+    VARCHAR(100),\r\n    date_generation TIMESTAMP,\r\n    patient_id BIGINT REFERENCES
+    patient(patient_id),\r\n    medecin_id BIGINT REFERENCES medecin_biologiste(medecin_id)\r\n);\r\nALTER
+    TABLE rapport_anomalie\r\n    ADD COLUMN bilan_id BIGINT\r\n    REFERENCES bilan_biologique(bilan_id)\r\n
+    \   ON DELETE CASCADE;\r\n\r\n/* =========================\r\n   VALIDATION ANOMALIE\r\n=========================
+    */\r\n\r\nCREATE TABLE validation_anomalie (\r\n    validation_anomalie_id BIGSERIAL
+    PRIMARY KEY,\r\n    decision VARCHAR(50),\r\n    commentaire TEXT,\r\n    date_validation
+    TIMESTAMP,\r\n    rapport_anomalie_id BIGINT REFERENCES rapport_anomalie(rapport_anomalie_id),\r\n
+    \   medecin_id BIGINT REFERENCES medecin_biologiste(medecin_id)\r\n);\r\n\r\n/*
+    =========================\r\n   ANALYSEUR IA\r\n========================= */\r\n\r\nCREATE
+    TABLE analyseur_ia (\r\n    analyseur_id BIGSERIAL PRIMARY KEY,\r\n    nom_analyseur
+    VARCHAR(100),\r\n    version VARCHAR(50),\r\n    type VARCHAR(100),\r\n    description
+    TEXT\r\n);\r\n\r\n/* =========================\r\n   LIEN ANALYSEUR ↔ BILAN /
+    RAPPORTS\r\n========================= */\r\n\r\nCREATE TABLE analyse_bilan (\r\n
+    \   analyseur_id BIGINT REFERENCES analyseur_ia(analyseur_id),\r\n    bilan_id
+    BIGINT REFERENCES bilan_biologique(bilan_id),\r\n    PRIMARY KEY (analyseur_id,
+    bilan_id)\r\n);\r\n\r\nCREATE TABLE analyse_rapport_medical (\r\n    analyseur_id
+    BIGINT REFERENCES analyseur_ia(analyseur_id),\r\n    rapport_medical_id BIGINT
+    REFERENCES rapport_medical(rapport_medical_id),\r\n    PRIMARY KEY (analyseur_id,
+    rapport_medical_id)\r\n);\r\n\r\nCREATE TABLE analyse_rapport_anomalie (\r\n    analyseur_id
+    BIGINT REFERENCES analyseur_ia(analyseur_id),\r\n    rapport_anomalie_id BIGINT
+    REFERENCES rapport_anomalie(rapport_anomalie_id),\r\n    PRIMARY KEY (analyseur_id,
+    rapport_anomalie_id)\r\n);\r\n\r\n/* =========================\r\n   ROLES & PERMISSIONS\r\n=========================
+    */\r\n\r\n\r\nCREATE TABLE permissions (\r\n    permission_id BIGSERIAL PRIMARY
+    KEY,\r\n    nom_permission VARCHAR(100),\r\n    description TEXT\r\n);\r\n\r\nCREATE
+    TABLE role_permissions (\r\n    role_id BIGINT REFERENCES role(role_id),\r\n    permission_id
+    BIGINT REFERENCES permissions(permission_id),\r\n    PRIMARY KEY (role_id, permission_id)\r\n);\r\n\r\n/*
+    =========================\r\n   OTP\r\n========================= */\r\n\r\nCREATE
+    TABLE code_otp (\r\n    otp_id BIGSERIAL PRIMARY KEY,\r\n    code_generer VARCHAR(10),\r\n
+    \   raison VARCHAR(100),\r\n    statut statut_otp,\r\n    expiration TIMESTAMP,\r\n
+    \   date_generation TIMESTAMP,\r\n    utilisateur_id BIGINT REFERENCES utilisateur(utilisateur_id)\r\n);\r\n\r\n/*
+    =========================\r\n   JOURNAL AUDIT\r\n========================= */\r\n\r\nCREATE
+    TABLE journal_audit (\r\n    journal_id BIGSERIAL PRIMARY KEY,\r\n    type_action
+    VARCHAR(100),\r\n    details JSON,\r\n    date_generation TIMESTAMP,\r\n    agent_utilisateur
+    VARCHAR(255),\r\n    utilisateur_id BIGINT REFERENCES utilisateur(utilisateur_id)\r\n);\r\n\r\n/*
+    =========================\r\n   EVENEMENT SECURITE\r\n=========================
+    */\r\n\r\nCREATE TABLE evenement_securite (\r\n    evenement_id BIGSERIAL PRIMARY
+    KEY,\r\n    type_evenement VARCHAR(100),\r\n    ip VARCHAR(50),\r\n    status
+    VARCHAR(50),\r\n    agent_utilisateur VARCHAR(255),\r\n    utilisateur_id BIGINT
+    REFERENCES utilisateur(utilisateur_id)\r\n);\r\n\r\n/* =========================\r\n
+    \  NOTIFICATIONS\r\n========================= */\r\n\r\nCREATE TABLE notifications
+    (\r\n    notification_id BIGSERIAL PRIMARY KEY,\r\n    description TEXT,\r\n    titre
+    VARCHAR(255),\r\n    statut statut_notification,\r\n    date_generation TIMESTAMP,\r\n
+    \   date_mise_a_jour TIMESTAMP,\r\n    utilisateur_id BIGINT REFERENCES utilisateur(utilisateur_id)\r\n);\r\nUPDATE
+    notifications\r\nSET date_generation = '2026-02-13'\r\nWHERE date_generation::text
+    LIKE '20026%';\r\n\r\nUPDATE notifications\r\nSET date_mise_a_jour = '2026-02-13'\r\nWHERE
+    date_mise_a_jour::text LIKE '20026%';\r\n\r\nUPDATE utilisateur\r\nSET\r\n    telephone
+    = '12345678',\r\n    adresse = 'Monastir, Tunisie',\r\n    date_naissance = '1998-01-01',\r\n
+    \   role_id = 3,\r\n    date_generation = NOW(),\r\n    date_mise_a_jour = NOW()\r\nWHERE
+    utilisateur_id IN (1,2,3,4,5,6);\r\n\r\nINSERT INTO utilisateur (\r\n    nom_utilisateur,
+    email, mot_de_passe, telephone, adresse, date_naissance, statut, date_generation,
+    date_mise_a_jour\r\n) VALUES\r\n('Alice Dupont', 'alice.dupont@email.com', 'pass123',
+    '12345678', '10 rue A, Paris', '1990-03-15', 'ACTIVE', NOW(), NOW()),\r\n('Bob
+    Martin', 'bob.martin@email.com', 'pass456', '87654321', '25 rue B, Lyon', '1985-07-22',
+    'ACTIVE', NOW(), NOW()),\r\n('Charlie Bernard', 'charlie.bernard@email.com', 'pass789',
+    '11223344', '5 rue C, Marseille', '2000-01-30', 'INACTIVE', NOW(), NOW());\r\nINSERT
+    INTO patient (utilisateur_id) VALUES\r\n(1), -- correspond à Alice Dupont\r\n(2),
+    -- correspond à Bob Martin\r\n(3); -- correspond à Charlie Bernard\r\n-- Insérer
+    quelques bilans biologiques pour tests\r\nINSERT INTO bilan_biologique\r\n(bilan_id,
+    type, statut, date_generation, nom_fichier, patient_id, technicien_id)\r\nVALUES\r\n(1,
+    'Sang', 'BROUILLON', NOW(), 'bilan_sang_001.pdf', 1, 5),\r\n(2, 'Urine', 'EN_COURS',
+    NOW(), 'bilan_urine_002.xlsx', 2, 5),\r\n(3, 'Cholestérol', 'VALIDE', NOW(), 'bilan_chol_003.pdf',
+    3, 5);\r\n\r\nINSERT INTO notifications (\r\n    titre,\r\n    description,\r\n
+    \   statut,\r\n    date_generation,\r\n    date_mise_a_jour,\r\n    utilisateur_id\r\n)\r\nVALUES\r\n(\r\n
+    \   'Analyse terminée',\r\n    'Le bilan sanguin du patient #1 est terminé.',\r\n
+    \   'UNREAD',\r\n    NOW(),\r\n    NOW(),\r\n    6\r\n),\r\n(\r\n    'Nouveau
+    bilan',\r\n    'Un nouveau fichier a été uploadé.',\r\n    'UNREAD',\r\n    NOW(),\r\n
+    \   NOW(),\r\n    6\r\n),\r\n(\r\n    'Validation médecin',\r\n    'Le médecin
+    a validé le rapport médical.',\r\n    'READ',\r\n    NOW(),\r\n    NOW(),\r\n
+    \   6\r\n),\r\n(\r\n    'Erreur fichier',\r\n    'Le fichier CSV contient des
+    colonnes manquantes.',\r\n    'UNREAD',\r\n    NOW(),\r\n    NOW(),\r\n    6\r\n),\r\n(\r\n
+    \   'Rapport généré',\r\n    'Le rapport anomalie est disponible.',\r\n    'READ',\r\n
+    \   NOW(),\r\n    NOW(),\r\n    6\r\n);\r\n"
+kind: ConfigMap
+metadata:
+  name: bioscan-db-init
+  namespace: bioscan

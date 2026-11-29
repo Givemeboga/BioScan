@@ -2,9 +2,8 @@ fastapi
 uvicorn
 python-dotenv
 psycopg2-binary
-sqlalchemy
+sqlalchemy<2.1
 passlib[bcrypt]
-sqlalchemy
 python-jose[cryptography]
 pydantic
 pydantic[email]
@@ -12,8 +11,6 @@ pydantic[email]
 python-multipart
 email-validator
 PyJWT
-security
-utils
 python-jose
 argon2-cffi
 cloudinary

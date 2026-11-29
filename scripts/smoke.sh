@@ -11,13 +11,15 @@ set -euo pipefail
 NS="${K8S_NAMESPACE:-bioscan}"
 FAILED=0
 
+# check NOM URL CODE_ATTENDU [arguments curl supplémentaires...]
 check() {
   local name="$1" url="$2" expected="$3"
+  shift 3
   local pod="smoke-${name}-${RANDOM}"
   local code
   code=$(kubectl -n "$NS" run "$pod" --rm -i --quiet --restart=Never \
     --pod-running-timeout=90s --image=curlimages/curl -- \
-    curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url" 2>/dev/null || echo "000")
+    curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@" "$url" 2>/dev/null || echo "000")
   code="$(echo "$code" | tr -dc '0-9' | tail -c 3)"
   if [ "$code" = "$expected" ]; then
     echo "OK    [$name] $url -> $code"
@@ -36,11 +38,14 @@ check backend-health http://bioscan-backend:8000/health 200
 # 2. Le frontend sert l'application
 check frontend-page http://bioscan-frontend/ 200
 
-# 3. Fonction métier essentielle : documentation de l'API disponible.
-#    A REMPLACER/COMPLETER par un vrai appel métier, par exemple une connexion
-#    avec un compte de démonstration (code attendu 200) ou un refus 401 sur
-#    un mauvais mot de passe : adapter l'URL, la méthode et le code attendu.
+# 3. Documentation de l'API disponible
 check api-docs http://bioscan-backend:8000/docs 200
+
+# 4. Fonction métier : le backend interroge la base (mauvais mot de passe -> 401)
+#    Un 500 signalerait une base injoignable.
+check login-refuse http://bioscan-backend:8000/api/auth/login 401 \
+  -X POST -H 'Content-Type: application/json' \
+  -d '{"email":"smoke@example.com","password":"mauvais"}'
 
 if [ "$FAILED" -ne 0 ]; then
   echo "== Smoke tests EN ECHEC =="
