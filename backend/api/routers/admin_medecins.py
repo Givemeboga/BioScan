@@ -8,6 +8,7 @@ import logging
 import datetime
 
 logger = logging.getLogger(__name__)
+MEDECIN_NOT_FOUND_DETAIL = "Medecin not found"
 router = APIRouter(prefix="/api/admin/medecins", tags=["Admin Medecins"])
 
 
@@ -87,7 +88,7 @@ async def create_medecin(m_in: MedecinCreate, db: Session = Depends(get_db)):
 async def update_medecin(medecin_id: int, m_in: MedecinUpdate, db: Session = Depends(get_db)):
     med = db.query(MedecinBiologiste).filter(MedecinBiologiste.medecin_id == medecin_id).first()
     if not med:
-        raise HTTPException(status_code=404, detail="Medecin not found")
+        raise HTTPException(status_code=404, detail=MEDECIN_NOT_FOUND_DETAIL)
     utilisateur = getattr(med, 'utilisateur', None)
     if utilisateur:
         if m_in.nom:
@@ -109,18 +110,17 @@ async def update_medecin(medecin_id: int, m_in: MedecinUpdate, db: Session = Dep
 async def delete_medecin(medecin_id: int, db: Session = Depends(get_db)):
     med = db.query(MedecinBiologiste).filter(MedecinBiologiste.medecin_id == medecin_id).first()
     if not med:
-        raise HTTPException(status_code=404, detail="Medecin not found")
+        raise HTTPException(status_code=404, detail=MEDECIN_NOT_FOUND_DETAIL)
     db.delete(med)
     db.commit()
     logger.info("Deleted medecin", extra={"medecin_id": medecin_id})
-    return
 
 
 @router.patch("/{medecin_id}/status", response_model=MedecinRead)
 async def patch_medecin_status(medecin_id: int, status: str, db: Session = Depends(get_db)):
     med = db.query(MedecinBiologiste).filter(MedecinBiologiste.medecin_id == medecin_id).first()
     if not med:
-        raise HTTPException(status_code=404, detail="Medecin not found")
+        raise HTTPException(status_code=404, detail=MEDECIN_NOT_FOUND_DETAIL)
     # status not stored on model; left for future extension
     logger.info("Patched medecin status", extra={"medecin_id": medecin_id, "status": status})
     utilisateur = getattr(med, 'utilisateur', None)

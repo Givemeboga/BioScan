@@ -5,9 +5,9 @@ from database import get_db
 from schemas.technicien import TechnicienCreate, TechnicienRead, TechnicienUpdate
 from models.technicien import TechnicienBiologiste
 import logging
-import datetime
 
 logger = logging.getLogger(__name__)
+TECHNICIAN_NOT_FOUND_DETAIL = "Technician not found"
 router = APIRouter(prefix="/api/admin/techniciens", tags=["Admin Techniciens"])
 
 
@@ -74,7 +74,6 @@ async def list_techniciens(
 
 @router.post("", response_model=TechnicienRead, status_code=status.HTTP_201_CREATED)
 async def create_technicien(t_in: TechnicienCreate, db: Session = Depends(get_db)):
-    now = datetime.datetime.utcnow()
     tech = TechnicienBiologiste(utilisateur_id=t_in.utilisateurId)
     db.add(tech)
     db.commit()
@@ -103,7 +102,7 @@ async def create_technicien(t_in: TechnicienCreate, db: Session = Depends(get_db
 async def update_technicien(technicien_id: int, t_in: TechnicienUpdate, db: Session = Depends(get_db)):
     tech = db.query(TechnicienBiologiste).filter(TechnicienBiologiste.technicien_id == technicien_id).first()
     if not tech:
-        raise HTTPException(status_code=404, detail="Technician not found")
+        raise HTTPException(status_code=404, detail=TECHNICIAN_NOT_FOUND_DETAIL)
     utilisateur = getattr(tech, 'utilisateur', None)
     if utilisateur:
         if t_in.nom:
@@ -137,18 +136,17 @@ async def update_technicien(technicien_id: int, t_in: TechnicienUpdate, db: Sess
 async def delete_technicien(technicien_id: int, db: Session = Depends(get_db)):
     tech = db.query(TechnicienBiologiste).filter(TechnicienBiologiste.technicien_id == technicien_id).first()
     if not tech:
-        raise HTTPException(status_code=404, detail="Technician not found")
+        raise HTTPException(status_code=404, detail=TECHNICIAN_NOT_FOUND_DETAIL)
     db.delete(tech)
     db.commit()
     logger.info("Deleted technicien", extra={"technicien_id": technicien_id})
-    return
 
 
 @router.patch("/{technicien_id}/status", response_model=TechnicienRead)
 async def patch_technicien_status(technicien_id: int, status: str, db: Session = Depends(get_db)):
     tech = db.query(TechnicienBiologiste).filter(TechnicienBiologiste.technicien_id == technicien_id).first()
     if not tech:
-        raise HTTPException(status_code=404, detail="Technician not found")
+        raise HTTPException(status_code=404, detail=TECHNICIAN_NOT_FOUND_DETAIL)
     # status not stored on model currently
     logger.info("Patched technicien status", extra={"technicien_id": technicien_id, "status": status})
     utilisateur = getattr(tech, 'utilisateur', None)
