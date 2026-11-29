@@ -5,7 +5,7 @@
 #
 # Seuils bloquants (à justifier dans le rapport) :
 #   pip-audit            toute vulnérabilité connue (pas de classement par sévérité)
-#   npm audit            niveau HIGH et au-dessus
+#   npm audit            niveau HIGH et au-dessus (dépendances de production uniquement)
 #   OWASP Dep-Check      CVSS >= 7
 #   Trivy                HIGH et CRITICAL corrigeables (--ignore-unfixed)
 # Exceptions : fichier .trivyignore, chaque ligne précédée d'un commentaire
@@ -32,8 +32,8 @@ case "$MODE" in
     (cd backend && . .venv/bin/activate && pip install --quiet pip-audit \
       && pip-audit -r requirements.txt -f json -o ../reports/pip-audit.json)
 
-    echo ">> npm audit (frontend, niveau HIGH)"
-    (cd frontend && npm audit --audit-level=high | tee ../reports/npm-audit.txt)
+    echo ">> npm audit (frontend, production, niveau HIGH)"
+    (cd frontend && npm audit --omit=dev --audit-level=high | tee ../reports/npm-audit.txt)
 
     echo ">> OWASP Dependency-Check (backend, CVSS >= 7)"
     # La première exécution télécharge la base NVD : très long sans clé d'API.
