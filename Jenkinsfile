@@ -67,7 +67,7 @@ pipeline {
           python3 -m venv .venv
           . .venv/bin/activate
           pip install --quiet --upgrade pip
-          pip install --quiet -r requirements.txt -r requirements-dev.txt
+          pip install --quiet -r requirements.txt
           pip freeze > ../reports/backend-dependencies.txt
         '''
         sh 'cd frontend && npm ci && npm run build'
