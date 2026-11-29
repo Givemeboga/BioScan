@@ -95,14 +95,16 @@ pipeline {
         script {
           def scannerHome = tool 'sonar-scanner'
           withSonarQubeEnv('sonarqube') {
-            sh """
-              ${scannerHome}/bin/sonar-scanner \\
-                -Dsonar.projectKey=bioscan \\
-                -Dsonar.projectName=BioScan \\
-                -Dsonar.sources=backend,frontend \\
-                '-Dsonar.exclusions=**/node_modules/**,**/.venv/**,**/venv/**,**/build/**,**/dist/**' \\
-                -Dsonar.projectVersion=${env.APP_VERSION}
-            """
+            withEnv(['BRANCH_NAME=']) {
+              sh """
+                ${scannerHome}/bin/sonar-scanner \\
+                  -Dsonar.projectKey=bioscan \\
+                  -Dsonar.projectName=BioScan \\
+                  -Dsonar.sources=backend,frontend \\
+                  '-Dsonar.exclusions=**/node_modules/**,**/.venv/**,**/venv/**,**/build/**,**/dist/**' \\
+                  -Dsonar.projectVersion=${env.APP_VERSION}
+              """
+            }
           }
         }
       }
