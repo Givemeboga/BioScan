@@ -20,7 +20,7 @@ pipeline {
   }
 
   environment {
-    DOCKERHUB_USER = 'biostore123'
+    DOCKERHUB_USER = 'yosra954'
     REGISTRY       = "docker.io/${DOCKERHUB_USER}"
     NEXUS_URL      = 'http://localhost:8081'
     K8S_NAMESPACE  = 'bioscan'
