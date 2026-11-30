@@ -26,6 +26,16 @@ docker_mount_args() {
   fi
 }
 
+TRIVY_IMAGE="aquasec/trivy:0.76.2"
+
+run_trivy() {
+  docker run --rm \
+    --volume /var/run/docker.sock:/var/run/docker.sock \
+    --volume trivy-cache:/root/.cache \
+    $(docker_mount_args) \
+    "$TRIVY_IMAGE" "$@"
+}
+
 case "$MODE" in
   deps)
     echo ">> pip-audit (backend)"
@@ -57,11 +67,18 @@ case "$MODE" in
     touch .trivyignore
     for IMG in "${BACKEND_IMG:?BACKEND_IMG manquant}" "${FRONTEND_IMG:?FRONTEND_IMG manquant}"; do
       NAME="$(basename "${IMG%:*}")"
+      REPORT="reports/trivy-${NAME}.txt"
+      rm -f "$REPORT"
       echo ">> Trivy : $IMG"
-      trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
-        --ignorefile .trivyignore -o "reports/trivy-${NAME}.txt" "$IMG" \
-        || { cat "reports/trivy-${NAME}.txt" || true; echo "Trivy : HIGH/CRITICAL trouvées dans $IMG"; exit 1; }
-      echo "Trivy OK pour $IMG"
+      if run_trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+        --ignorefile .trivyignore -o "$REPORT" "$IMG"; then
+        echo "Trivy OK pour $IMG"
+      else
+        STATUS=$?
+        if [ -s "$REPORT" ]; then cat "$REPORT"; fi
+        echo "Échec de Trivy (code $STATUS) pour $IMG; voir le rapport et le message ci-dessus." >&2
+        exit "$STATUS"
+      fi
     done
     ;;
 
