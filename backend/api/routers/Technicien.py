@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from database import SessionLocal
 from models.utilisateur import Utilisateur
@@ -10,21 +10,22 @@ from fastapi import File, UploadFile, Form
 from schemas.technicien import TechnicienCreate
 from passlib.context import CryptContext
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+import jwt
+from jwt.exceptions import InvalidTokenError
 from datetime import datetime
 from typing import Optional
 from schemas.technicien import TechnicienResponse, TechnicienUpdate  # Créez ces schemas
 from models.bilan_biologique import BilanBiologique
-from sqlalchemy import func, and_
+from sqlalchemy import func, and_, text
 from auth.authTech import create_access_token, SECRET_KEY, ALGORITHM
 from services.cloudinary import upload_image
 from schemas.technicien import PhotoResponse
 from typing import Dict
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/tech/login/technicien")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/tech/login/technicien")
 
 router = APIRouter(prefix="/tech", tags=["technicien"])
 
-pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
+pwd_context = CryptContext(schemes=["argon2", "bcrypt"], deprecated="auto")
 print(pwd_context.schemes())  # Doit afficher ['argon2']
 
 
@@ -65,7 +66,7 @@ async def get_current_technicien(
 
         return technicien
 
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(status_code=401, detail="Token invalide")
 # =========================
 # LOGIN TECHNICIEN
@@ -74,7 +75,8 @@ async def get_current_technicien(
 def login_technicien(data: LoginSchema, db: Session = Depends(get_db)):
 
     user = db.query(Utilisateur).filter(
-        Utilisateur.nom_utilisateur == data.username
+        (Utilisateur.nom_utilisateur == data.username.strip())
+        | (Utilisateur.email == data.username.strip())
     ).first()
 
     if not user:
@@ -234,6 +236,127 @@ def get_stats(
         "satisfaction": 96.5,
         "derniere_connexion": str(datetime.now())
     }
+
+# Bilans assignés au technicien connecté
+@router.get("/bilans")
+def get_technicien_bilans(
+        technicien: TechnicienBiologiste = Depends(get_current_technicien),
+        db: Session = Depends(get_db)
+):
+    rows = db.execute(text("""
+        SELECT
+            b.bilan_id,
+            b.type,
+            b.statut::text AS statut,
+            b.date_generation,
+            b.nom_fichier,
+            b.patient_id,
+            b.medecin_id,
+            b.technicien_id,
+            COALESCE(pu.nom_utilisateur, '—') AS patient_nom_complet,
+            COALESCE(mu.nom_utilisateur, '—') AS medecin_nom_complet
+        FROM bioscan.bilan_biologique b
+        LEFT JOIN bioscan.patient p ON p.patient_id = b.patient_id
+        LEFT JOIN bioscan.utilisateur pu ON pu.utilisateur_id = p.utilisateur_id
+        LEFT JOIN bioscan.medecin_biologiste m ON m.medecin_id = b.medecin_id
+        LEFT JOIN bioscan.utilisateur mu ON mu.utilisateur_id = m.utilisateur_id
+        WHERE b.technicien_id = :technicien_id
+        ORDER BY b.date_generation DESC NULLS LAST, b.bilan_id DESC
+    """), {"technicien_id": technicien.technicien_id}).mappings().all()
+    return [dict(row) for row in rows]
+
+# Notifications du technicien connecté
+@router.get("/notifications")
+def get_technicien_notifications(
+        statut: Optional[str] = Query(None),
+        limit: int = Query(50, ge=1, le=200),
+        db: Session = Depends(get_db),
+        technicien: TechnicienBiologiste = Depends(get_current_technicien)
+):
+    query = """
+        SELECT notification_id, titre, description, statut::text AS statut,
+               date_generation, date_mise_a_jour, utilisateur_id
+        FROM bioscan.notifications
+        WHERE utilisateur_id = :user_id
+    """
+    params = {"user_id": technicien.utilisateur_id, "limit": limit}
+    if statut:
+        normalized_status = statut.strip().upper()
+        if normalized_status not in ("UNREAD", "READ"):
+            raise HTTPException(status_code=400, detail="Statut de notification invalide")
+        query += " AND statut::text = :statut"
+        params["statut"] = normalized_status
+    query += " ORDER BY date_generation DESC NULLS LAST LIMIT :limit"
+    rows = db.execute(text(query), params).mappings().all()
+    return [dict(row) for row in rows]
+
+@router.get("/notifications/unread-count")
+def get_technicien_unread_count(
+        db: Session = Depends(get_db),
+        technicien: TechnicienBiologiste = Depends(get_current_technicien)
+):
+    count = db.execute(text("""
+        SELECT COUNT(*)
+        FROM bioscan.notifications
+        WHERE utilisateur_id = :user_id AND statut::text = 'UNREAD'
+    """), {"user_id": technicien.utilisateur_id}).scalar_one()
+    return {"count": int(count)}
+
+@router.put("/notifications/read-all")
+def mark_all_technicien_notifications_read(
+        db: Session = Depends(get_db),
+        technicien: TechnicienBiologiste = Depends(get_current_technicien)
+):
+    result = db.execute(text("""
+        UPDATE bioscan.notifications
+        SET statut = 'READ', date_mise_a_jour = NOW()
+        WHERE utilisateur_id = :user_id AND statut::text = 'UNREAD'
+    """), {"user_id": technicien.utilisateur_id})
+    db.commit()
+    return {"updated": result.rowcount}
+
+@router.put("/notifications/{notification_id}/read")
+def mark_technician_notification_read(
+        notification_id: int,
+        db: Session = Depends(get_db),
+        technicien: TechnicienBiologiste = Depends(get_current_technicien)
+):
+    result = db.execute(text("""
+        UPDATE bioscan.notifications
+        SET statut = 'READ', date_mise_a_jour = NOW()
+        WHERE notification_id = :notification_id
+          AND utilisateur_id = :user_id
+        RETURNING notification_id, titre, description, statut::text AS statut,
+                  date_generation, date_mise_a_jour, utilisateur_id
+    """), {
+        "notification_id": notification_id,
+        "user_id": technicien.utilisateur_id,
+    }).mappings().first()
+    if not result:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Notification introuvable")
+    db.commit()
+    return dict(result)
+
+@router.delete("/notifications/{notification_id}")
+def delete_technician_notification(
+        notification_id: int,
+        db: Session = Depends(get_db),
+        technicien: TechnicienBiologiste = Depends(get_current_technicien)
+):
+    result = db.execute(text("""
+        DELETE FROM bioscan.notifications
+        WHERE notification_id = :notification_id AND utilisateur_id = :user_id
+        RETURNING notification_id
+    """), {
+        "notification_id": notification_id,
+        "user_id": technicien.utilisateur_id,
+    }).first()
+    if not result:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Notification introuvable")
+    db.commit()
+    return {"deleted": True}
 
 # 4. CHANGER MOT DE PASSE ✅
 @router.post("/change-password")

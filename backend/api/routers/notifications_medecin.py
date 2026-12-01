@@ -53,7 +53,7 @@ def get_caller_id(current_user: dict) -> int:
 def check_notification_owner(notif_id: int, user_id: int, db: Session):
     """Vérifie que la notification appartient bien à l'utilisateur."""
     row = db.execute(
-        text("SELECT utilisateur_id FROM notifications WHERE id = :nid"),
+        text("SELECT utilisateur_id FROM bioscan.notifications WHERE notification_id = :nid"),
         {"nid": notif_id}
     ).mappings().first()
     if not row:
@@ -77,15 +77,16 @@ async def get_my_notifications(
 
     try:
         query = """
-            SELECT id, utilisateur_id, titre, statut_notification,
+            SELECT notification_id AS id, utilisateur_id, titre,
+                   statut AS statut_notification,
                    date_generation, date_mise_a_jour
-            FROM notifications
+            FROM bioscan.notifications
             WHERE utilisateur_id = :uid
         """
         params: dict = {"uid": user_id}
 
         if statut:
-            query += " AND statut_notification = :statut"
+            query += " AND statut = :statut"
             params["statut"] = statut.strip().upper()
 
         query += " ORDER BY date_generation DESC LIMIT :limit OFFSET :offset"
@@ -113,9 +114,9 @@ async def get_unread_count(
         row = db.execute(
             text("""
                 SELECT COUNT(*) AS total
-                FROM notifications
+                FROM bioscan.notifications
                 WHERE utilisateur_id = :uid
-                  AND statut_notification = 'UNREAD'
+                  AND statut = 'UNREAD'
             """),
             {"uid": user_id}
         ).mappings().first()
@@ -139,11 +140,11 @@ async def mark_all_read(
     try:
         result = db.execute(
             text("""
-                UPDATE notifications
-                SET statut_notification = 'READ',
+                UPDATE bioscan.notifications
+                SET statut = 'READ',
                     date_mise_a_jour    = NOW()
                 WHERE utilisateur_id      = :uid
-                  AND statut_notification = 'UNREAD'
+                  AND statut = 'UNREAD'
             """),
             {"uid": user_id}
         )
@@ -174,10 +175,10 @@ async def mark_as_read(
     try:
         db.execute(
             text("""
-                UPDATE notifications
-                SET statut_notification = 'READ',
+                UPDATE bioscan.notifications
+                SET statut = 'READ',
                     date_mise_a_jour    = NOW()
-                WHERE id = :nid
+                WHERE notification_id = :nid
             """),
             {"nid": notif_id}
         )
@@ -203,7 +204,10 @@ async def delete_notification(
     logger.info("[DELETE /notifications/%s] user=%s", notif_id, user_id)
 
     try:
-        db.execute(text("DELETE FROM notifications WHERE id = :nid"), {"nid": notif_id})
+        db.execute(
+            text("DELETE FROM bioscan.notifications WHERE notification_id = :nid"),
+            {"nid": notif_id}
+        )
         db.commit()
         return {"detail": "Notification supprimée"}
 

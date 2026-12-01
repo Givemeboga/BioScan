@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Box, Paper, Avatar, Typography, Stack, Button, Divider,
-  Grid, Chip, LinearProgress, IconButton, Menu, MenuItem,
+  Grid, Chip, LinearProgress, Menu, MenuItem,
   ListItemIcon, ListItemText, Modal, TextField, Fade,
-  Alert, CircularProgress, Snackbar, useTheme,
-  Card, CardContent, Badge, Fab, Zoom, Input
+  Alert, CircularProgress, Snackbar,
+  Card, CardContent, Badge, Fab, Zoom
 } from "@mui/material";
 import {
   Person, Edit, Email, Phone, Work, Key, Logout, Update,
-  Security, Notifications, Download, TrendingUp, Verified, Upload
+  Notifications, Download, TrendingUp, Verified, Upload
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import {
-  getCurrentTechnicien, logout, isAuthenticated,
+  logout, isAuthenticated,
   getProfilTechnicien, updateProfilTechnicien, getStatsTechnicien
 } from "../../services/Technicien/authService";
 
@@ -28,8 +28,6 @@ const COLORS = {
 
 export default function ProfilTechnicien() {
   const navigate = useNavigate();
-  const theme = useTheme();
-  
   // States
   const [technicien, setTechnicien] = useState(null);
   const [stats, setStats] = useState(null);
@@ -291,7 +289,7 @@ export default function ProfilTechnicien() {
 
       {/* 📱 MENU SÉCURITÉ */}
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)} PaperProps={{ sx: { borderRadius: "16px", mt: 1 } }}>
-        <MenuItem onClick={() => navigate("/technicien/securite")}>
+        <MenuItem onClick={() => navigate("/technicien/security")}>
           <ListItemIcon><Key /></ListItemIcon>
           <ListItemText>Changer mot de passe</ListItemText>
         </MenuItem>

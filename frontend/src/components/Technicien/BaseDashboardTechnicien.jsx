@@ -2,14 +2,13 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
   Box, Stack, Typography, Chip, Button, IconButton, Paper, Alert,
-  Grid, LinearProgress, Fade, Dialog, DialogTitle, DialogContent,
-  DialogActions, TextField, Table, TableBody, TableCell, TableContainer,
+  LinearProgress, Fade, TextField, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TablePagination, Tooltip, Snackbar, CircularProgress
 } from "@mui/material";
 import {
-  Search, Refresh, CloudUpload, ErrorOutline, CheckCircle,
-  NotificationsActive, Dashboard, FilePresent, Schedule, BarChart,
-  MoreVert, Visibility, Today, AccessTimeFilled, CalendarToday, FileDownload
+  Search, Refresh, ErrorOutline, CheckCircle,
+  Dashboard, FilePresent, BarChart, Visibility, Today, AccessTimeFilled,
+  CalendarToday, FileDownload
 } from "@mui/icons-material";
 import { Calendar, momentLocalizer } from "react-big-calendar";
 import moment from "moment";

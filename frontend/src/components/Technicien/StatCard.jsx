@@ -168,8 +168,3 @@ StatCard.propTypes = {
   small: PropTypes.bool,
   trend: PropTypes.oneOf(["up", "down", "neutral"])
 };
-
-StatCard.defaultProps = {
-  color: "#1976d2",
-  trend: "neutral"
-};

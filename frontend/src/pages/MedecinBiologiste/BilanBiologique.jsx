@@ -15,22 +15,21 @@ export default function BilanBiologiqueMedecin() {
   const [statusFilter, setStatusFilter] = useState('Tous');
   const [prioriteFilter, setPrioriteFilter] = useState('Tous');
 
-  // ────────────────────────────────────────────────
-  // Configuration – À adapter selon ton backend
-  // ────────────────────────────────────────────────
   const API_BASE = 'http://127.0.0.1:8000';
-  const MEDECIN_ID = 1; // ← Pour tester – à remplacer par l'ID réel du médecin connecté
 
   useEffect(() => {
-    const API_URL = `${API_BASE}/api/bilans-biologiques/patient/medecin?medecin_id=${MEDECIN_ID}`;
+    const API_URL = `${API_BASE}/api/bilans-biologiques/all`;
     const fetchBilansMedecin = async () => {
       try {
         setLoading(true);
         setError(null);
 
         const response = await axios.get(API_URL, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('access_token') || localStorage.getItem('token') || ''}`,
+          },
           params: {
-            limit: 50,   // optionnel – tu peux augmenter
+            limit: 50,
             offset: 0,
           },
         });
@@ -119,6 +118,29 @@ export default function BilanBiologiqueMedecin() {
 
   const openDetails = (bilan) => setSelectedBilan(bilan);
   const closeModal = () => setSelectedBilan(null);
+
+  const handleDownload = async (bilan) => {
+    if (!bilan?.fichier) return;
+
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token') || '';
+      const response = await fetch(
+        `${API_BASE}/api/bilans-biologiques/download/${encodeURIComponent(bilan.fichier)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!response.ok) throw new Error(`Erreur serveur : ${response.status}`);
+
+      const url = window.URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = bilan.fichier.split(/[\\/]/).pop() || 'bilan.pdf';
+      link.click();
+      window.URL.revokeObjectURL(url);
+    } catch (downloadError) {
+      console.error('Erreur téléchargement du bilan :', downloadError);
+      window.alert(`Impossible de télécharger le PDF : ${downloadError.message}`);
+    }
+  };
 
   if (loading) return <div className="loading">Chargement des bilans assignés...</div>;
   if (error) return <div className="error-message">{error}</div>;
@@ -240,13 +262,21 @@ export default function BilanBiologiqueMedecin() {
             <div className="results-section">
               <h3>Aperçu / Résultats</h3>
               <p className="placeholder">
-                (Détails complets et PDF à venir)
+                {selectedBilan.fichier
+                  ? `PDF joint : ${selectedBilan.fichier}`
+                  : 'Aucun PDF joint à ce bilan.'}
               </p>
             </div>
 
             <div className="modal-actions">
               <button onClick={closeModal}>Fermer</button>
-              <button className="btn-primary">Télécharger PDF</button>
+              <button
+                className="btn-primary"
+                onClick={() => handleDownload(selectedBilan)}
+                disabled={!selectedBilan.fichier}
+              >
+                Télécharger PDF
+              </button>
             </div>
           </div>
         </div>

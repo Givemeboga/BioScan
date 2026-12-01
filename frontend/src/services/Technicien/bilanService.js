@@ -1,10 +1,11 @@
 // services/Technicien/bilanService.js
 
 const BASE_URL = "http://localhost:8000/api/bilans-biologiques";
+const TECHNICIEN_BILANS_URL = "http://localhost:8000/api/tech/bilans";
 
 export async function getAllBilans() {
-  const token = localStorage.getItem("token");
-  const res = await fetch(`${BASE_URL}`, {
+  const token = localStorage.getItem("technicien_token");
+  const res = await fetch(TECHNICIEN_BILANS_URL, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Erreur récupération bilans");

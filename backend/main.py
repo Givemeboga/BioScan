@@ -30,28 +30,6 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# ✅ CORS — toutes les origines localhost/127.0.0.1 possibles
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
-    ],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
-    allow_headers=["*"],
-    expose_headers=["*"],
-    max_age=600,
-)
-
 # ── Prometheus metrics ────────────────────────────────────────
 Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
@@ -105,8 +83,8 @@ except ImportError:
 
 try:
     from api.routers.Technicien import router as technicien_router
-    app.include_router(technicien_router)
-    logger.info("[main] technicien_router monté")
+    app.include_router(technicien_router, prefix="/api")
+    logger.info("[main] technicien_router monté sur /api/tech")
 except ImportError:
     logger.warning("[main] Technicien router non trouvé, ignoré")
 
@@ -184,3 +162,25 @@ def root():
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "healthy"}
+
+# Wrap the complete ASGI app so unhandled error responses retain CORS headers.
+app = CORSMiddleware(
+    app=app,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+    ],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+    allow_headers=["*"],
+    expose_headers=["*"],
+    max_age=600,
+)

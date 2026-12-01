@@ -1,5 +1,5 @@
 // src/pages/patient/Notifications.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   Bell, CheckCircle, AlertCircle,
   Trash2, Check, RefreshCw,
@@ -66,7 +66,7 @@ export default function Notifications() {
   const user_id = getUserId();
 
   // ── Fetch ─────────────────────────────────────────────────
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -91,9 +91,9 @@ export default function Notifications() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user_id]);
 
-  useEffect(() => { fetchNotifications(); }, []);
+  useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
 
   // ── Marquer une comme lue ─────────────────────────────────
   const marquerCommeLu = async (id) => {

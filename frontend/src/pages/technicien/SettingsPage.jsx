@@ -1,17 +1,15 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Box, Paper, Typography, Switch, FormControlLabel,
-  Grid, Divider, List, ListItem, ListItemText, ListItemButton,
-  Button, Select, MenuItem, FormControl, InputLabel,
-  Alert, Tab, Tabs, Badge, Fade, Zoom, Chip, CircularProgress,
-  Snackbar, ListItemSecondaryAction, IconButton,
-  useTheme, useMediaQuery
+  Grid, List, ListItem, ListItemText, ListItemButton,
+  Button, Select, MenuItem, FormControl,
+  Alert, Tab, Tabs, Fade, Zoom, Chip, CircularProgress,
+  Snackbar, ListItemSecondaryAction
 } from "@mui/material";
 import {
-  Settings, Security, Notifications, Backup, Info, Palette, Language,
-  Save, AutoSave, DarkMode, LightMode, ArrowForwardIos
+  Settings, Security, Notifications, Backup, Info,
+  Save, DarkMode, LightMode, ArrowForwardIos
 } from "@mui/icons-material";
-import { useNavigate } from "react-router-dom";
 
 const SETTINGS_TABS = [
   { label: "Général", icon: <Settings />, key: "general" },
@@ -22,10 +20,6 @@ const SETTINGS_TABS = [
 ];
 
 export default function SettingsTechnicien() {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const navigate = useNavigate();
-
   // États identiques à Profil
   const [tabValue, setTabValue] = useState("general");
   const [settings, setSettings] = useState({

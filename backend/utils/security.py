@@ -4,7 +4,8 @@ import os
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+import jwt
+from jwt.exceptions import InvalidTokenError
 from dotenv import load_dotenv
 from passlib.context import CryptContext
 from sqlalchemy import text
@@ -62,7 +63,7 @@ def get_current_user(
 
         uid = int(utilisateur_id)
 
-    except (JWTError, ValueError):
+    except (InvalidTokenError, ValueError):
         raise credentials_exception
 
     # ── Vérifier que l'utilisateur existe encore en DB (SQL pur) ──
@@ -111,5 +112,5 @@ def verify_access_token(token: str) -> dict:
             "utilisateur_id": uid,
             "role":           role or "UNKNOWN",
         }
-    except (JWTError, ValueError):
+    except (InvalidTokenError, ValueError):
         raise credentials_exception

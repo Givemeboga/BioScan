@@ -1,5 +1,5 @@
 // src/pages/patient/MesRapports.jsx
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   FileText, CheckCircle, Clock, AlertCircle,
   Download, RefreshCw,
@@ -16,7 +16,7 @@ export default function MesRapports() {
 
   const token = localStorage.getItem("token");
 
-  const fetchRapports = async () => {
+  const fetchRapports = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -41,11 +41,11 @@ export default function MesRapports() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statutFilter, token]);
 
   useEffect(() => {
     fetchRapports();
-  }, [statutFilter]);
+  }, [fetchRapports]);
 
   const handleDownload = async (nomFichier) => {
     try {

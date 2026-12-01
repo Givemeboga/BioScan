@@ -5,8 +5,7 @@ import './SignUp.css';
 import logoLocal  from '../../assets/logo bioscan1.png';
 import logogoogle from '../../assets/google.png';
 
-// ✅ localhost (pas 127.0.0.1) pour éviter CORS
-const API_BASE = 'http://localhost:8000';
+const API_BASE = process.env.REACT_APP_API_URL || '';
 
 export default function SignUp() {
   const navigate = useNavigate();
@@ -82,8 +81,23 @@ export default function SignUp() {
         body:    JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Erreur ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      const responseBody = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        const detail = typeof responseBody === 'object'
+          ? responseBody?.detail
+          : responseBody;
+        throw new Error(detail || `Erreur ${res.status}`);
+      }
+
+      if (typeof responseBody !== 'object') {
+        throw new Error('Réponse invalide du serveur.');
+      }
+
+      const data = responseBody;
 
       if (data.warning) setServerWarning(data.warning);
 

@@ -1,9 +1,11 @@
 # backend/api/routers/bilan_biologique.py
 from fastapi import APIRouter, Depends, Query, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime
+from pathlib import Path
 import logging
 
 from database import get_db
@@ -16,6 +18,8 @@ router = APIRouter(
     prefix="/bilans-biologiques",
     tags=["bilans-biologiques"],
 )
+
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 
 # ─── SQL de base commun ───────────────────────────────────────────────────────
 BASE_SELECT = """
@@ -126,6 +130,55 @@ def get_mes_bilans(
     return execute_bilans(db, sql + ORDER_CLAUSE, params)
 
 
+@router.get("/download/{nom_fichier:path}")
+def download_bilan(
+        nom_fichier: str,
+        db: Session = Depends(get_db),
+        current_user: dict = Depends(get_current_user),
+):
+    """Télécharge un PDF joint à un bilan, après vérification des droits."""
+    filename = Path(nom_fichier.replace("\\", "/")).name
+    if not filename or Path(filename).suffix.lower() != ".pdf":
+        raise HTTPException(status_code=404, detail="PDF introuvable")
+
+    role = (current_user.get("role") or "").strip().lower()
+    params = {"nom_fichier": nom_fichier, "filename": filename}
+    patient_id = None
+    if role == "patient":
+        user_id = current_user.get("utilisateur_id") or current_user.get("user_id")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Utilisateur non identifié")
+        patient_id = get_patient_id(db, int(user_id))
+        params["patient_id"] = patient_id
+    elif role not in ("medecin", "admin"):
+        raise HTTPException(status_code=403, detail="Accès refusé")
+
+    patient_filter = "AND patient_id = :patient_id" if patient_id is not None else ""
+    bilan = db.execute(
+        text(f"""
+            SELECT patient_id, statut
+            FROM bioscan.bilan_biologique
+            WHERE (nom_fichier = :nom_fichier OR nom_fichier = :filename)
+            {patient_filter}
+            LIMIT 1
+        """),
+        params,
+    ).mappings().first()
+    if not bilan:
+        raise HTTPException(status_code=404, detail="Bilan introuvable")
+
+    if role == "patient":
+        if str(bilan["statut"] or "").strip().upper() not in ("VALIDE", "VALIDÉ"):
+            raise HTTPException(status_code=403, detail="Ce bilan n'est pas encore validé")
+
+    upload_root = UPLOAD_DIR.resolve()
+    file_path = (upload_root / filename).resolve()
+    if file_path.parent != upload_root or not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Fichier introuvable sur le serveur")
+
+    return FileResponse(file_path, media_type="application/pdf", filename=filename)
+
+
 # ─── Route médecin/admin : TOUS les bilans ────────────────────────────────────
 @router.get("/all", response_model=List[BilanBiologiqueList])
 def get_all_bilans(
@@ -234,12 +287,16 @@ def analyse_bilan_route(bilan_id: int, db: Session = Depends(get_db)):
     if not bilan:
         raise HTTPException(status_code=404, detail="Bilan introuvable")
 
-    file_path = bilan["nom_fichier"]
-    if not file_path or not os.path.exists(file_path):
+    stored_name = bilan["nom_fichier"]
+    if not stored_name:
+        raise HTTPException(status_code=404, detail="Fichier introuvable sur le serveur")
+    filename = Path(str(stored_name).replace("\\", "/")).name
+    file_path = UPLOAD_DIR / filename
+    if not file_path.is_file():
         raise HTTPException(status_code=404, detail="Fichier introuvable sur le serveur")
 
-    parser = ParserFactory.get_parser(file_path)
-    extracted_data = parser.parse(file_path)
+    parser = ParserFactory.get_parser(str(file_path))
+    extracted_data = parser.parse(str(file_path))
     anomalies = analyze_bilan(extracted_data)
 
     return {

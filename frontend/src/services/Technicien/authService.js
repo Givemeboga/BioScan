@@ -56,6 +56,17 @@ export const getStatsTechnicien = async () => {
   });
 };
 
+export const changeTechnicienPassword = async (ancienPassword, nouveauPassword) => {
+  return apiClient.request("/api/tech/change-password", {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({
+      ancien_password: ancienPassword,
+      nouveau_password: nouveauPassword,
+    }),
+  });
+};
+
 export const updateProfilTechnicien = async (data) => {
   const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
 

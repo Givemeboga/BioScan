@@ -57,7 +57,7 @@ const NotificationsPage = () => {
   }), []);
 
   // Fetch notifications
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getNotifications();
@@ -73,11 +73,11 @@ const NotificationsPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [mapNotificationData]);
 
   useEffect(() => {
     fetchNotifications();
-  }, []);
+  }, [fetchNotifications]);
 
   // 🔥 unreadCount corrigé
   const unreadCount = notifications.filter(

@@ -5,7 +5,6 @@ psycopg2-binary
 sqlalchemy
 passlib[bcrypt]
 sqlalchemy
-python-jose[cryptography]
 pydantic
 pydantic[email]
 
@@ -14,7 +13,6 @@ email-validator
 PyJWT
 security
 utils
-python-jose
 argon2-cffi
 cloudinary
 python-docx
@@ -26,9 +24,10 @@ openpyxl
 lxml
 reportlab
 pytesseract
-Pillow
+Pillow>=13.0.0
 pyclamd
 cryptography
+dnspython>=2.9.2
 aiofiles
 scikit-learn
 prometheus-fastapi-instrumentator

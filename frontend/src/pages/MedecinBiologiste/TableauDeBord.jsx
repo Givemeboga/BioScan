@@ -45,8 +45,14 @@ export default function TableauDeBord() {
 
   const barOptions = {
     responsive: true,
-    plugins: { legend: { position: 'top' } },
-    scales: { y: { beginAtZero: true } },
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, padding: 18 } },
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { beginAtZero: true, grid: { color: '#edf2f7' }, ticks: { precision: 0 } },
+    },
   };
 
   // Données pour le donut (statut des bilans)
@@ -63,18 +69,27 @@ export default function TableauDeBord() {
 
   const donutOptions = {
     responsive: true,
-    plugins: { legend: { position: 'bottom' } },
-    cutout: '65%',
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } },
+    },
+    cutout: '70%',
   };
 
   return (
     <div className="dashboard-container">
       <header className="dashboard-header">
-        <div>
+        <div className="dashboard-heading">
+          <span className="dashboard-eyebrow">Espace médecin</span>
           <h1>Tableau de bord</h1>
-          <p>Bienvenue, Dr. Yosra – Vue d’ensemble – {new Date().toLocaleDateString('fr-TN')}</p>
+          <p>Vue d’ensemble de votre activité · {new Date().toLocaleDateString('fr-TN')}</p>
         </div>
-        <button className="btn-refresh">Actualiser</button>
+        <div className="dashboard-header-actions">
+          <span className="dashboard-demo-badge">Données de démonstration</span>
+          <button className="btn-refresh" type="button" onClick={() => window.location.reload()}>
+            Actualiser
+          </button>
+        </div>
       </header>
 
       {/* Cartes statistiques */}
@@ -115,20 +130,37 @@ export default function TableauDeBord() {
       {/* Graphiques */}
       <div className="charts-grid">
         <div className="chart-card">
-          <h3>Bilans par mois</h3>
-          <Bar data={barData} options={barOptions} />
+          <div className="chart-heading">
+            <div>
+              <h3>Bilans par mois</h3>
+              <p>Évolution sur les six derniers mois</p>
+            </div>
+          </div>
+          <div className="chart-canvas">
+            <Bar data={barData} options={barOptions} />
+          </div>
         </div>
 
         <div className="chart-card">
-          <h3>Répartition des statuts</h3>
-          <Doughnut data={donutData} options={donutOptions} />
+          <div className="chart-heading">
+            <div>
+              <h3>Répartition des statuts</h3>
+              <p>État actuel des bilans</p>
+            </div>
+          </div>
+          <div className="chart-canvas donut-canvas">
+            <Doughnut data={donutData} options={donutOptions} />
+          </div>
         </div>
       </div>
 
       {/* Activité récente + Alertes */}
       <div className="bottom-grid">
         <div className="recent-activity">
-          <h3>Dernière activité</h3>
+          <div className="section-heading">
+            <h3>Dernière activité</h3>
+            <span>Récemment</span>
+          </div>
           <ul>
             <li><span className="time">10 min</span> Bilan biologique – Patient #47 terminé</li>
             <li><span className="time">42 min</span> Rapport anomalie validé – Patient #112</li>
@@ -138,7 +170,10 @@ export default function TableauDeBord() {
         </div>
 
         <div className="alertes-urgentes">
-          <h3>Alertes urgentes</h3>
+          <div className="section-heading">
+            <h3>Alertes urgentes</h3>
+            <span className="alert-count">2</span>
+          </div>
           <div className="alert-item danger">
             <span>Urgence haute</span> Patient #89 – Glycémie critique
           </div>
