@@ -1,14 +1,13 @@
 // 🚀 UPLOADCHART PRO - ZÉRO ESPACE + UX PREMIUM
 import React, { useMemo, useCallback } from "react";
 import { 
-  Box, Typography, Chip, useTheme, useMediaQuery,
-  Skeleton, Fade, Tooltip
+  Box, Typography, Chip, useTheme, useMediaQuery, Fade, Tooltip
 } from "@mui/material";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip,
   ResponsiveContainer, CartesianGrid, ReferenceLine, Cell
 } from "recharts";
-import { TrendingUp, Info } from "@mui/icons-material";
+import { TrendingUp } from "@mui/icons-material";
 
 export default function UploadChart({ files = [] }) {
   const theme = useTheme();

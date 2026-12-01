@@ -203,7 +203,7 @@ export default function PatientLayout() {
                 >
                   <img
                     src={userPhoto}
-                    alt="Photo de profil"
+                    alt={userName ? `Avatar de ${userName}` : "Avatar utilisateur"}
                     className="patient-user-avatar"
                     onError={(e) => { e.target.src = FALLBACK_PHOTO; }}
                   />

@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Box, Paper, Avatar, Typography, Stack, Button, Divider,
-  Grid, Chip, LinearProgress, IconButton, Menu, MenuItem,
+  Grid, Chip, LinearProgress, Menu, MenuItem,
   ListItemIcon, ListItemText, Modal, TextField, Fade,
-  Alert, CircularProgress, Snackbar, useTheme,
-  Card, CardContent, Badge, Fab, Zoom, Input
+  Alert, CircularProgress, Snackbar,
+  Card, CardContent, Badge, Fab, Zoom
 } from "@mui/material";
 import {
   Person, Edit, Email, Phone, Work, Key, Logout, Update,
-  Security, Notifications, Download, TrendingUp, Verified, Upload
+  Notifications, Download, TrendingUp, Verified, Upload
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import {
@@ -28,8 +28,6 @@ const COLORS = {
 
 export default function ProfilTechnicien() {
   const navigate = useNavigate();
-  const theme = useTheme();
-  
   // States
   const [technicien, setTechnicien] = useState(null);
   const [stats, setStats] = useState(null);

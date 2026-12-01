@@ -1,5 +1,5 @@
 // src/pages/patient/MesBilans.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FileText, CheckCircle, Clock, AlertCircle, Download, RefreshCw } from 'lucide-react';
 import './MesBilans.css';
 
@@ -12,7 +12,7 @@ export default function MesBilans() {
 
   const token = localStorage.getItem('token');
 
-  const fetchBilans = async () => {
+  const fetchBilans = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -45,9 +45,9 @@ export default function MesBilans() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
-  useEffect(() => { fetchBilans(); }, []);
+  useEffect(() => { fetchBilans(); }, [fetchBilans]);
 
   const getStatusInfo = (statutRaw) => {
     const s = String(statutRaw ?? 'BROUILLON').trim().toUpperCase().replace(/\s+/g, '_');

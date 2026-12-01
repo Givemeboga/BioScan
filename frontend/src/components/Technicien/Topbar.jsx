@@ -89,7 +89,7 @@ export default function Topbar({
     date: n.date_generation,
   }), []);
 
-  const fetchNotifs = async () => {
+  const fetchNotifs = useCallback(async () => {
     try {
       const rawData = await getNotifications();
       const countData = await getUnreadCount();
@@ -99,11 +99,11 @@ export default function Topbar({
     } catch (err) {
       console.error("Erreur notifications:", err);
     }
-  };
+  }, [mapNotificationData]);
 
   useEffect(() => {
     fetchNotifs();
-  }, []);
+  }, [fetchNotifs]);
 
   /* ACTIONS NOTIFICATIONS */
   const handleMarkAsRead = async (id) => {
