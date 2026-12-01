@@ -1,0 +1,84 @@
+{
+  "id": null,
+  "uid": "bioscan-monitoring",
+  "title": "BioScan - Monitoring Dashboard",
+  "tags": ["bioscan", "monitoring", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "15s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "BioScan Backend Status",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": {
+              "0": { "text": "DOWN", "color": "red" },
+              "1": { "text": "UP", "color": "green" }
+            } }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        { "expr": "up{job=\"bioscan-backend\"}", "legendFormat": "backend", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Requests per second (by handler)",
+      "type": "timeseries",
+      "gridPos": { "x": 6, "y": 0, "w": 18, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(http_requests_total{job=\"bioscan-backend\"}[1m])) by (handler)", "legendFormat": "{{handler}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP errors (4xx / 5xx) per second",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(http_requests_total{job=\"bioscan-backend\",status=~\"4xx|5xx\"}[1m])) by (status)", "legendFormat": "{{status}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Average latency (s)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(http_request_duration_seconds_sum{job=\"bioscan-backend\"}[1m])) / sum(rate(http_request_duration_seconds_count{job=\"bioscan-backend\"}[1m]))", "legendFormat": "latency", "refId": "A" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Scrape duration",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "scrape_duration_seconds", "legendFormat": "{{job}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Prometheus Active Series",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "prometheus_tsdb_head_series", "legendFormat": "Active Series", "refId": "A" }
+      ]
+    }
+  ]
+}

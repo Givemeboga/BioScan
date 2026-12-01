@@ -30,3 +30,4 @@ cryptography
 dnspython>=2.9.2
 aiofiles
 scikit-learn
+prometheus-fastapi-instrumentator

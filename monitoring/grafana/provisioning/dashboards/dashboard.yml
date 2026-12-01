@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: BioScan
+    orgId: 1
+    folder: BioScan
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
