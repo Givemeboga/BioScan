@@ -23,6 +23,8 @@ import BilanDetails from "./components/Technicien/FilesDetailsModal";
 import ProfilTechnicien from "./pages/technicien/Profil";
 import NotificationsPage from "./pages/technicien/NotificationsPage";
 import SettingsPage from "./pages/technicien/SettingsPage";
+import TechnicienHistory from "./pages/technicien/History";
+import TechnicienSecurity from "./pages/technicien/Security";
 import ProtectedTechnicienRoute from "./routes/ProtectedTechnicienRoute";
 
 // Pages médecin
@@ -113,6 +115,9 @@ function App() {
           <Route path="bilans/:bilanId" element={<BilanDetails />} />
           <Route path="profil" element={<ProfilTechnicien />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="history" element={<TechnicienHistory />} />
+          <Route path="security" element={<TechnicienSecurity />} />
+          <Route path="securite" element={<Navigate to="/technicien/security" replace />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
 

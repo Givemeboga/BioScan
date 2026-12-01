@@ -249,7 +249,7 @@ export default function LoginBioScan() {
 
           <Stack spacing={3}>
             <TextField
-              label="Nom d'utilisateur"
+              label="Nom d'utilisateur ou e-mail"
               fullWidth
               value={formData.username}
               onChange={(e) =>

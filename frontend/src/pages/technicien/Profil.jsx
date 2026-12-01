@@ -12,7 +12,7 @@ import {
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import {
-  getCurrentTechnicien, logout, isAuthenticated,
+  logout, isAuthenticated,
   getProfilTechnicien, updateProfilTechnicien, getStatsTechnicien
 } from "../../services/Technicien/authService";
 
@@ -291,7 +291,7 @@ export default function ProfilTechnicien() {
 
       {/* 📱 MENU SÉCURITÉ */}
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)} PaperProps={{ sx: { borderRadius: "16px", mt: 1 } }}>
-        <MenuItem onClick={() => navigate("/technicien/securite")}>
+        <MenuItem onClick={() => navigate("/technicien/security")}>
           <ListItemIcon><Key /></ListItemIcon>
           <ListItemText>Changer mot de passe</ListItemText>
         </MenuItem>

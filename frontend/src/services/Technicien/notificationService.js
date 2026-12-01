@@ -1,8 +1,8 @@
-const BASE_URL = "http://localhost:8000/api/notifications";
+const BASE_URL = "http://localhost:8000/api/tech/notifications";
 
 // 🔹 Helper pour récupérer le token
 function getAuthHeaders() {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("technicien_token");
   return {
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,

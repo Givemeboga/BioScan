@@ -134,10 +134,10 @@ Copy `.env.example` to `.env` and fill in your database URL and secret keys:
 cp .env.example .env
 ```
 
-Initialize the database:
+Create an empty PostgreSQL database named `bioscan_db` first (or set `DB_NAME` in `.env`). Then initialize its schema:
 
 ```bash
-psql -U <user> -d <dbname> -f schema.sql
+psql -U <user> -d bioscan_db -f schema.sql
 ```
 
 Start the server:

@@ -55,17 +55,27 @@ export default function AuthCard({ title, subtitle }) {
       localStorage.setItem('role',            role);
       localStorage.setItem('user_id',         String(user_id));
 
-      // Récupérer le nom (optionnel)
-      try {
-        const profilRes = await axios.get(
-          `${API_BASE}/api/patient/profil/me`,
-          { headers: { Authorization: `Bearer ${access_token}` } }
-        );
-        const nom = profilRes.data?.nom_utilisateur || email.split('@')[0];
-        localStorage.setItem('nom_utilisateur', nom);
-      } catch {
-        localStorage.setItem('nom_utilisateur', email.split('@')[0]);
+      // Récupérer le nom depuis le profil correspondant au rôle connecté.
+      const normalizedRole = (role || '').trim().toLowerCase();
+      const profilePath = normalizedRole === 'patient'
+        ? '/api/patient/profil/me'
+        : ['medecin', 'medecin biologiste'].includes(normalizedRole)
+          ? '/api/profil/me'
+          : null;
+
+      let nom = email.split('@')[0];
+      if (profilePath) {
+        try {
+          const profilRes = await axios.get(
+            `${API_BASE}${profilePath}`,
+            { headers: { Authorization: `Bearer ${access_token}` } }
+          );
+          nom = profilRes.data?.nom_utilisateur || nom;
+        } catch {
+          // Keep the email-derived name when an optional profile request fails.
+        }
       }
+      localStorage.setItem('nom_utilisateur', nom);
 
       navigate(getRouteForRole(role));
 

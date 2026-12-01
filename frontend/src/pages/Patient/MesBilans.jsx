@@ -61,14 +61,14 @@ export default function MesBilans() {
   const handleDownload = async (nomFichier) => {
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/bilans-biologiques/download/${nomFichier}`,
+        `${API_BASE_URL}/api/bilans-biologiques/download/${encodeURIComponent(nomFichier)}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (!response.ok) throw new Error('Fichier introuvable');
       const blob = await response.blob();
       const url  = window.URL.createObjectURL(blob);
       const a    = document.createElement('a');
-      a.href = url; a.download = nomFichier; a.click();
+      a.href = url; a.download = nomFichier.split(/[\\/]/).pop() || 'bilan.pdf'; a.click();
       window.URL.revokeObjectURL(url);
     } catch (err) {
       alert(`Erreur téléchargement : ${err.message}`);
